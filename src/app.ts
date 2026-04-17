@@ -3,6 +3,7 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import "./config/redis.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import employeeRoutes from "./modules/employee/employee.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -19,6 +20,7 @@ app.get("/api/facecheck/health", (_req, res) => {
 
 // Routes
 app.use("/api/facecheck/auth", authRoutes);
+app.use("/api/facecheck/employees", employeeRoutes);
 
 // Error handler（一定要放在所有 routes 後面）
 app.use(errorHandler);
