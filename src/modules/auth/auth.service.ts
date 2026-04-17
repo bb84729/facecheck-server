@@ -81,3 +81,33 @@ export async function login(email: string, password: string) {
 export async function logout(userId: string) {
   await redis.del(`refresh:${userId}`);
 }
+
+export async function refresh(refreshToken: string) {
+  // 1. 驗證 token 本身合不合法
+  let decoded: { userId: string };
+  try {
+    decoded = jwt.verify(
+      refreshToken,
+      process.env.REFRESH_TOKEN_SECRET as string,
+    ) as { userId: string };
+  } catch {
+    throw new AppError(401, "Invalid or expired refresh token");
+  }
+
+  // 2. 跟 Redis 存的比對
+  const storedToken = await redis.get(`refresh:${decoded.userId}`);
+  if (!storedToken || storedToken !== refreshToken) {
+    throw new AppError(401, "Refresh token has been revoked");
+  }
+
+  // 3. 產生新的 token pair，更新 Redis
+  const tokens = generateTokens(decoded.userId);
+  await redis.set(
+    `refresh:${decoded.userId}`,
+    tokens.refreshToken,
+    "EX",
+    7 * 24 * 60 * 60,
+  );
+
+  return tokens;
+}

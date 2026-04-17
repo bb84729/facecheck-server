@@ -1,21 +1,31 @@
 import express from "express";
+import cors from "cors";
 import connectDB from "./config/db.js";
 import "./config/redis.js";
+import authRoutes from "./modules/auth/auth.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.get("/api/health", (_req, res) => {
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Health check
+app.get("/api/facecheck/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// 先連接資料庫，再啟動 server
+// Routes
+app.use("/api/facecheck/auth", authRoutes);
+
+// Error handler（一定要放在所有 routes 後面）
+app.use(errorHandler);
+
+// Start server
 connectDB().then(() => {
   app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
   });
 });
-
-// 放在最後面
-app.use(errorHandler);
